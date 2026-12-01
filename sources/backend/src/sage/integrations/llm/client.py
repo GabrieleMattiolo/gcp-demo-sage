@@ -17,3 +17,11 @@ _VERTEX_LOCATION = "global"
 def get_genai_client() -> genai.Client:
     config = get_app_config()
     return genai.Client(vertexai=True, project=config.project_id, location=_VERTEX_LOCATION)
+
+
+@lru_cache
+def get_genai_regional_client() -> genai.Client:
+    """Client sull'endpoint della regione del corso: lo usiamo per gli embedding, perché
+    text-embedding-004 è servito in europe-west6 (i modelli Gemini invece vanno su "global")."""
+    config = get_app_config()
+    return genai.Client(vertexai=True, project=config.project_id, location=config.region)

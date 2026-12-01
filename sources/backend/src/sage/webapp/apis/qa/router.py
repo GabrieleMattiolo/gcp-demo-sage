@@ -1,4 +1,4 @@
-"""HTTP boundary for the question-answering endpoint. No business logic here: the router
+"""HTTP boundary for the question-answering endpoint: no business logic here, the router
 only calls the service and translates domain errors into HTTPException.
 """
 
@@ -14,6 +14,6 @@ router = APIRouter(tags=["qa"])
 @router.post("/ask", response_model=AskResponse)
 async def ask(request: AskRequest) -> AskResponse:
     try:
-        return await ask_question(request.question)
+        return await ask_question(request)
     except SageError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

@@ -3,8 +3,14 @@ informazioni contenute nei seguenti estratti di documenti. Se gli estratti non c
 la risposta, dillo chiaramente invece di inventare. Cita tra parentesi quadre il documento
 di origine di ogni informazione che usi.
 
+Fanno eccezione le cose dette nella conversazione precedente (per esempio il nome
+dell'utente o le domande già fatte): per quelle usa la cronologia qui sotto.
+
 Estratti:
 {context}
 
-Domanda: {question}
+Conversazione precedente:
+{history}
+
+{style}Domanda: {question}
 Risposta:

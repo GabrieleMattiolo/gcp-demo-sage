@@ -6,7 +6,10 @@ sage/integrations/firestore/chunks.py) — students query the resulting collecti
 don't need to build this pipeline themselves.
 
 Usage:
-    uv run python utils/ingest_documents.py [--data-dir data]
+    uv run python utils/ingest_documents.py [--data-dir data] [--collection chunks]
+
+    # base di conoscenza "gcp" (collection chunks_gcp, la collection chunks non viene toccata):
+    uv run python utils/ingest_documents.py --data-dir data_gcp --collection chunks_gcp
 
 Re-running is safe: each file's existing chunks are deleted and re-written, so editing a
 document and re-running the script keeps Firestore in sync with data/.
@@ -26,13 +29,13 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("ingest_documents")
 
 
-def ingest_file(path: Path) -> int:
+def ingest_file(path: Path, collection: str) -> int:
     config = get_app_config()
     source = path.name
     text = path.read_text(encoding="utf-8")
     chunks = split_into_chunks(text, max_chars=config.chunk_max_chars)
 
-    delete_chunks_for_source(source)
+    delete_chunks_for_source(source, collection)
 
     for chunk in chunks:
         embedding = embed_text(chunk.text)
@@ -43,16 +46,23 @@ def ingest_file(path: Path) -> int:
             source=source,
             section=chunk.section,
             chunk_index=chunk.chunk_index,
+            collection=collection,
         )
 
-    log.info("Indicizzato %s: %d chunk", source, len(chunks))
+    log.info("Indicizzato %s in %s: %d chunk", source, collection, len(chunks))
     return len(chunks)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", default="data", help="Cartella con i file .md da indicizzare")
+    parser.add_argument(
+        "--collection",
+        default=None,
+        help="Collection Firestore di destinazione (default: SAGE_FIRESTORE_COLLECTION, cioè chunks)",
+    )
     args = parser.parse_args()
+    collection = args.collection or get_app_config().firestore_collection
 
     data_dir = Path(args.data_dir)
     # README.md documents the data/ folder itself for students, it's not course content.
@@ -61,7 +71,7 @@ def main() -> None:
         log.warning("Nessun file .md trovato in %s", data_dir)
         return
 
-    total_chunks = sum(ingest_file(path) for path in md_files)
+    total_chunks = sum(ingest_file(path, collection) for path in md_files)
     log.info("Completato: %d file, %d chunk totali", len(md_files), total_chunks)
 
 

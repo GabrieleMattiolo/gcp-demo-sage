@@ -12,12 +12,12 @@ from sage.integrations.llm.embeddings import embed_text
 log = logging.getLogger(__name__)
 
 
-async def retrieve_relevant_chunks(question: str) -> list[Chunk]:
+async def retrieve_relevant_chunks(question: str, collection: str | None = None) -> list[Chunk]:
     # embed_text and find_nearest_chunks use blocking (sync) GCP SDK clients.
     embedding = await asyncio.to_thread(embed_text, question)
 
     try:
-        chunks = await asyncio.to_thread(find_nearest_chunks, embedding)
+        chunks = await asyncio.to_thread(find_nearest_chunks, embedding, collection)
     except GoogleAPICallError:
         # Firestore not provisioned yet (database/collection missing), or not reachable: this
         # integration is meant to be added incrementally, so fall back to no context instead
@@ -27,5 +27,5 @@ async def retrieve_relevant_chunks(question: str) -> list[Chunk]:
         )
         return []
 
-    log.info("Recuperati %d chunk da Firestore", len(chunks))
+    log.info("Recuperati %d chunk da Firestore (%s)", len(chunks), collection or "default")
     return chunks
